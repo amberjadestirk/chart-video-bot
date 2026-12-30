@@ -2,13 +2,8 @@ name: Build Every Singles Chart
 
 on:
   workflow_dispatch:
-  schedule: on:
-  workflow_dispatch:
   schedule:
-    - cron: "0 10 * * 1" # Every Monday at 10:00 AM (for your updated SheaFM playlist)
-    - cron: "0 18 * * 5" # Every Friday at 6:00 PM (Official Charts + ARIA)
-    - cron: "0 14 * * 2" # Every Tuesday at 2:00 PM (Billboard Charts)
-    
+    - cron: "0 10 * * 1"
     - cron: "0 18 * * 5"
     - cron: "0 14 * * 2"
 
