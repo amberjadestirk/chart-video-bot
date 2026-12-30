@@ -1,0 +1,61 @@
+name: Build Every Singles Chart
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 18 * * 5"
+    - cron: "0 14 * * 2"
+
+jobs:
+  get-charts:
+    runs-on: ubuntu-latest
+    outputs:
+      charts: ${{ steps.set-matrix.outputs.charts }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - id: set-matrix
+        run: echo "charts=$(python fetch_data.py --list-charts)" >> $GITHUB_OUTPUT
+
+  render-all:
+    needs: get-charts
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        chart: ${{ fromJson(needs.get-charts.outputs.charts) }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install requests beautifulsoup4 yt-dlp
+
+      - name: Fetch Data
+        env:
+          SHEAFM_PLAYLIST_URL: ${{ secrets.SHEAFM_PLAYLIST_URL }}
+        run: python fetch_data.py ${{ matrix.chart }}
+
+      - name: Render Video
+        run: |
+          npm install
+          npx remotion browser ensure
+          npx remotion render src/index.ts ChartCountdown out/${{ matrix.chart }}.mp4 --concurrency=4
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.chart }}
+          path: out/${{ matrix.chart }}.mp4
+          
