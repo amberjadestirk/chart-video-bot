@@ -8,26 +8,48 @@ on:
     - cron: "0 14 * * 2"
 
 jobs:
-  get-charts:
-    runs-on: ubuntu-latest
-    outputs:
-      charts: ${{ steps.set-matrix.outputs.charts }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - id: set-matrix
-        run: echo "charts=$(python fetch_data.py --list-charts)" >> $GITHUB_OUTPUT
-
   render-all:
-    needs: get-charts
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       max-parallel: 20
       matrix:
-        chart: ${{ fromJson(needs.get-charts.outputs.charts) }}
+        chart:
+          - sheafm_big_top_100
+          - uk_singles_top100
+          - uk_singles_sales
+          - uk_singles_downloads
+          - uk_indie_singles
+          - uk_indie_breakers
+          - uk_trending
+          - uk_dance_singles
+          - uk_hiphop_rnb
+          - uk_rock_metal
+          - uk_afrobeats
+          - uk_irish_singles
+          - aria_top50_singles
+          - aria_australian_singles
+          - aria_dance_singles
+          - aria_hiphop_rnb
+          - aria_country_singles
+          - aria_club_tracks
+          - aria_new_music
+          - bb_hot_100
+          - bb_global_200
+          - bb_global_excl_us
+          - bb_pop_airplay
+          - bb_streaming_songs
+          - bb_digital_song_sales
+          - bb_hot_rnb_hiphop
+          - bb_hot_rap_songs
+          - bb_hot_country_songs
+          - bb_hot_rock_alt
+          - bb_hot_dance_electronic
+          - bb_hot_latin_songs
+          - bb_afrobeats_songs
+          - bb_kpop_100
+          - bb_uk_songs
+          - bb_canadian_hot_100
 
     steps:
       - uses: actions/checkout@v4
