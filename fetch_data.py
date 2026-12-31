@@ -118,18 +118,21 @@ def download_clip(song):
     song["album"] = meta["album"]
     os.makedirs("public/clips", exist_ok=True)
     out = f"public/clips/rank_{rank}.mp4"
-    target = song.get("direct_video_url") or f"ytsearch1:{song['artist']} - {song['title']} Official Music Video"
-    res = subprocess.run(["yt-dlp", "--dump-json", "--no-playlist", "--quiet", target], capture_output=True, text=True)
-    if res.returncode != 0 or not res.stdout:
-        song["clip"] = None
-        return song
-    first_line = next(iter(res.stdout.splitlines()))
-    info = json.loads(first_line)
-    hm = info.get("heatmap") or list()
-    start = max(10.0, float(max(hm, key=lambda x: x.get("value", 0))["start_time"])) if hm else 45.0
-    subprocess.run(["yt-dlp", "-f", "bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]", "--download-sections", f"*{start}-{start + CLIP_DURATION}", "--force-keyframes-at-cuts", "--quiet", "-o", out, info["webpage_url"]], check=False)
+    target = song.get("direct_video_url") or f"ytsearch1:{song['artist']} - {song['title']}"
+
+    yt_args = ["--extractor-args", "youtube:player_client=ios,tv,mweb"]
+
+    res = subprocess.run(["yt-dlp", "--dump-json", "--no-playlist", "--quiet"] + yt_args + [target], capture_output=True, text=True)
+    if res.returncode == 0 and res.stdout:
+        first_line = next(iter(res.stdout.splitlines()))
+        info = json.loads(first_line)
+        hm = info.get("heatmap") or list()
+        start = max(10.0, float(max(hm, key=lambda x: x.get("value", 0))["start_time"])) if hm else 45.0
+        subprocess.run(["yt-dlp", "-f", "best[height<=720][ext=mp4]/best[ext=mp4]", "--download-sections", f"*{start}-{start + CLIP_DURATION}", "--force-keyframes-at-cuts", "--quiet"] + yt_args + ["-o", out, info["webpage_url"]], check=False)
+
     song["clip"] = f"clips/rank_{rank}.mp4" if os.path.exists(out) else None
     return song
+    
 
 def run_pipeline():
     arg = sys.argv.pop(1) if len(sys.argv) > 1 else "uk_singles_top100"
