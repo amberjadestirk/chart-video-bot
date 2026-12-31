@@ -131,13 +131,10 @@ def download_clip(song):
     song["clip"] = f"clips/rank_{rank}.mp4" if os.path.exists(out) else None
     return song
 
-def main():
+def run_pipeline():
     arg = sys.argv.pop(1) if len(sys.argv) > 1 else "uk_singles_top100"
-    if arg == "--list-charts":
-        print(json.dumps(list(CHART_REGISTRY.keys())))
-        return
     cfg = CHART_REGISTRY[arg]
-        chart = scrape_songs(cfg)
+    chart = scrape_songs(cfg)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
         chart = list(ex.map(download_clip, chart))
     chart.sort(key=lambda x: x["rank"], reverse=True)
@@ -152,4 +149,5 @@ def main():
     with open("src/chart_data.json", "w") as f:
         json.dump(chart, f, indent=2)
 
-main()
+run_pipeline()
+
