@@ -84,12 +84,16 @@ def scrape_songs(cfg):
 
     soup = BeautifulSoup(requests.get(cfg["url"], headers={"User-Agent": "Mozilla/5.0"}).text, "html.parser")
 
-    if src == "official":
+        if src == "official":
         for idx, item in enumerate(soup.select(".chart-item-content")[:lim], 1):
             t = item.select_one(".chart-name span:last-child")
             a = item.select_one(".chart-artist span")
-            st = [s.text.strip() for s in item.select(".stat-value")]
-            lw, pk, wk = (st + ["-", str(idx), "1"])[:3]
+            lw_el = item.select_one(".movement span, .last-week span")
+            pk_el = item.select_one(".peak span")
+            wk_el = item.select_one(".weeks span")
+            lw = lw_el.text.strip() if lw_el else "-"
+            pk = pk_el.text.strip() if pk_el else str(idx)
+            wk = wk_el.text.strip() if wk_el else "1"
             if t and a:
                 songs.append({"rank": idx, "title": t.text.strip(), "artist": a.text.strip(), "last_week": lw, "peak": pk, "weeks": wk, "duration": CLIP_DURATION})
 
@@ -97,10 +101,11 @@ def scrape_songs(cfg):
         for idx, item in enumerate(soup.select("ul.o-chart-results-list-row")[:lim], 1):
             t = item.select_one("h3#title-of-a-story")
             a = t.find_next("span") if t else None
-            st = [s.text.strip() for s in item.select("li.o-chart-results-list__item span.c-label")]
-            _, lw, pk, wk = (st + ["-", "-", str(idx), "1"])[:4]
+            labels = [s.text.strip() for s in item.select("li.o-chart-results-list__item span.c-label") if s.text.strip() not in ("NEW", "RE-ENTRY", "RE-\nENTRY")]
+            _, lw, pk, wk = (labels + ["-", "-", str(idx), "1"])[:4]
             if t and a:
                 songs.append({"rank": idx, "title": t.text.strip(), "artist": a.text.strip(), "last_week": lw, "peak": pk, "weeks": wk, "duration": CLIP_DURATION})
+                
 
     elif src == "aria":
         for idx, item in enumerate(soup.select(".c-chart-item")[:lim], 1):
