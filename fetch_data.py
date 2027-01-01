@@ -70,9 +70,14 @@ def parse_yt(raw, up):
     return clean_str, up.replace(" - Topic", "").strip()
 
 def scrape_songs(cfg):
-    src = cfg["source"]
-    lim = cfg["limit"]
-    songs = list()
+        if src == "youtube_playlist":
+        data = json.loads(subprocess.check_output(["yt-dlp", "--flat-playlist", "--dump-single-json", "--quiet", cfg["url"]], text=True))
+        for idx, e in enumerate(data.get("entries", list())[:lim], 1):
+            t, a = parse_yt(e.get("title", ""), e.get("uploader", ""))
+            vid_url = "https://youtube.com" + "/watch?v=" + e["id"]
+            songs.append({"rank": idx, "title": t, "artist": a, "last_week": "", "peak": "", "weeks": "", "duration": CLIP_DURATION, "direct_video_url": vid_url})
+        return list(reversed(songs))
+    
 
     if src == "youtube_playlist":
         data = json.loads(subprocess.check_output(["yt-dlp", "--flat-playlist", "--dump-single-json", "--quiet", cfg["url"]], text=True))
