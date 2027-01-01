@@ -63,22 +63,18 @@ jobs:
       - name: Install Tools
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install requests beautifulsoup4 yt-dlp
+          pip install requests beautifulsoup4 yt-dlp bgutil-ytdlp-pot-provider
 
-           - name: Fetch Data
+      - name: Fetch Data
         env:
           SHEAFM_PLAYLIST_URL: ${{ secrets.SHEAFM_PLAYLIST_URL }}
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
-        run: |
-          if [ -n "$YT_COOKIES" ]; then echo "$YT_COOKIES" > cookies.txt; fi
-          python fetch_data.py ${{ matrix.chart }}
+        run: python fetch_data.py ${{ matrix.chart }}
 
       - name: Render Video
         run: |
           npm install
           npx remotion browser ensure
           npx remotion render src/index.ts ChartCountdown out/${{ matrix.chart }}.mp4 --concurrency=4 --pixel-format=yuv420p
-          
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
